@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conjuntos · Plataforma de Teoría de Conjuntos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ---- Paleta Google / Material ---- */
+    --blue:#1a73e8;   --blue-d:#1765cc;  --blue-l:#e8f0fe;
+    --red:#ea4335;    --yellow:#fbbc04;  --green:#34a853;
+    --surface:#ffffff;
+    --bg:#f8f9fa;
+    --on-surface:#202124;
+    --on-muted:#5f6368;
+    --outline:#dadce0;
+    --outline-soft:#e8eaed;
+    --hover:rgba(60,64,67,.08);
+    --shadow-1:0 1px 2px rgba(60,64,67,.15),0 1px 3px 1px rgba(60,64,67,.08);
+    --shadow-2:0 1px 3px rgba(60,64,67,.20),0 4px 8px 3px rgba(60,64,67,.10);
+    --rail:264px;
+    --appbar:64px;
+    --display:"Poppins","Google Sans","Roboto",sans-serif;
+    --body:"Roboto",system-ui,sans-serif;
+    --mono:"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--body);color:var(--on-surface);background:var(--bg);
+    -webkit-font-smoothing:antialiased;line-height:1.55;
+  }
+  a{color:inherit}
+  ::selection{background:var(--blue-l)}
+
+  /* ---------------- App bar ---------------- */
+  .appbar{
+    position:fixed;top:0;left:0;right:0;height:var(--appbar);z-index:40;
+    background:var(--surface);display:flex;align-items:center;gap:8px;
+    padding:0 12px;border-bottom:1px solid var(--outline-soft);
+  }
+  .icon-btn{
+    width:44px;height:44px;border:none;background:transparent;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;color:var(--on-muted);
+    position:relative;overflow:hidden;flex:0 0 auto;
+  }
+  .icon-btn:hover{background:var(--hover)}
+  .icon-btn svg{width:24px;height:24px}
+  .menu-btn{display:none}
+  .brand{display:flex;align-items:center;gap:10px;padding-left:4px;user-select:none}
+  .logo-dots{display:flex;gap:3px}
+  .logo-dots span{width:10px;height:10px;border-radius:50%}
+  .logo-dots span:nth-child(1){background:var(--blue)}
+  .logo-dots span:nth-child(2){background:var(--red)}
+  .logo-dots span:nth-child(3){background:var(--yellow)}
+  .logo-dots span:nth-child(4){background:var(--green)}
+  .brand h1{font-family:var(--display);font-weight:500;font-size:1.32rem;letter-spacing:-.01em}
+  .brand small{color:var(--on-muted);font-weight:400;font-size:.72rem;display:block;margin-top:-3px;letter-spacing:.02em}
+  .appbar-spacer{flex:1}
+  .search{
+    display:flex;align-items:center;gap:8px;background:var(--bg);
+    border:1px solid transparent;border-radius:999px;padding:0 16px;height:44px;
+    max-width:420px;flex:1;transition:.15s;
+  }
+  .search:focus-within{background:var(--surface);border-color:var(--outline);box-shadow:var(--shadow-1)}
+  .search svg{width:20px;height:20px;color:var(--on-muted);flex:0 0 auto}
+  .search input{border:none;background:none;outline:none;font-size:.95rem;flex:1;color:var(--on-surface)}
+
+  /* ---------------- Navigation rail ---------------- */
+  .rail{
+    position:fixed;top:var(--appbar);bottom:0;left:0;width:var(--rail);z-index:30;
+    background:var(--surface);border-right:1px solid var(--outline-soft);
+    padding:14px 12px;overflow-y:auto;
+  }
+  .rail .grouplabel{font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--on-muted);padding:14px 16px 6px}
+  .navitem{
+    display:flex;align-items:center;gap:16px;width:100%;border:none;cursor:pointer;
+    background:transparent;color:var(--on-surface);font-family:var(--body);font-size:.9rem;
+    font-weight:500;padding:0 16px;height:48px;border-radius:999px;text-align:left;
+    position:relative;overflow:hidden;transition:background .12s;
+  }
+  .navitem svg{width:22px;height:22px;color:var(--on-muted);flex:0 0 auto;transition:color .12s}
+  .navitem:hover{background:var(--hover)}
+  .navitem.active{background:var(--blue-l);color:var(--blue-d)}
+  .navitem.active svg{color:var(--blue-d)}
+  .navitem .count{margin-left:auto;font-family:var(--mono);font-size:.78rem;color:var(--on-muted)}
+  .rail-foot{margin:18px 8px 6px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:.78rem;color:var(--on-muted)}
+  .rail-foot b{color:var(--on-surface);font-weight:500}
+
+  .scrim{position:fixed;inset:0;background:rgba(32,33,36,.5);z-index:25;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.show{opacity:1;pointer-events:auto}
+
+  /* ---------------- Layout ---------------- */
+  main{margin-left:var(--rail);margin-top:var(--appbar);padding:32px clamp(16px,4vw,56px) 96px;max-width:1120px}
+  .view{display:none;animation:fade .28s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-size:.74rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+  h2.title{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3.4vw,2.5rem);letter-spacing:-.02em;line-height:1.12}
+  .lead{color:var(--on-muted);font-size:1.05rem;max-width:62ch;margin-top:14px}
+  h3.sec{font-family:var(--display);font-weight:600;font-size:1.32rem;margin:40px 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--on-muted);margin-bottom:18px}
+  p.para{margin:12px 0;max-width:70ch}
+  .para b{font-weight:500}
+  code,.k{font-family:var(--mono);background:var(--blue-l);color:var(--blue-d);padding:2px 7px;border-radius:6px;font-size:.9em}
+
+  /* ---------------- Cards ---------------- */
+  .card{background:var(--surface);border:1px solid var(--outline-soft);border-radius:16px;padding:24px;box-shadow:var(--shadow-1)}
+  .grid{display:grid;gap:16px}
+  .grid.c2{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  .grid.c4{grid-template-columns:repeat(4,1fr)}
+  .concept .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}
+  .concept .ico svg{width:24px;height:24px;color:#fff}
+  .concept h4{font-family:var(--display);font-weight:600;font-size:1.05rem;margin-bottom:6px}
+  .concept p{color:var(--on-muted);font-size:.92rem}
+  .tint-blue{background:var(--blue)}.tint-red{background:var(--red)}.tint-yellow{background:var(--yellow)}.tint-green{background:var(--green)}
+
+  /* Example / callout boxes */
+  .example{background:var(--bg);border-radius:12px;padding:16px 18px;margin:14px 0;border-left:4px solid var(--blue)}
+  .example .lbl{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted);margin-bottom:6px}
+  .example .math{font-family:var(--mono);font-size:1rem;color:var(--on-surface);line-height:1.9}
+  .tip{border-left-color:var(--green)}
+  .tip .lbl{color:var(--green)}
+  .warn{border-left-color:var(--yellow)}
+  .warn .lbl{color:#b8860b}
+
+  /* ---------------- Hero ---------------- */
+  .hero{position:relative;background:linear-gradient(135deg,#e8f0fe 0%,#f8f9fa 60%);border-radius:28px;padding:clamp(28px,5vw,56px);overflow:hidden;border:1px solid var(--outline-soft)}
+  .hero .venn-deco{position:absolute;right:-40px;top:50%;transform:translateY(-50%);width:340px;height:280px;opacity:.9;pointer-events:none}
+  .hero-inner{position:relative;max-width:60%}
+  .hero h2{font-family:var(--display);font-weight:700;font-size:clamp(2rem,4.6vw,3.2rem);letter-spacing:-.03em;line-height:1.05}
+  .hero h2 em{font-style:normal;color:var(--blue)}
+  .hero p{color:var(--on-muted);font-size:1.1rem;margin:18px 0 28px;max-width:46ch}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;font-family:var(--body);
+    font-weight:500;font-size:.95rem;padding:0 24px;height:46px;border-radius:999px;position:relative;overflow:hidden;transition:.15s}
+  .btn svg{width:20px;height:20px}
+  .btn.filled{background:var(--blue);color:#fff;box-shadow:var(--shadow-1)}
+  .btn.filled:hover{background:var(--blue-d);box-shadow:var(--shadow-2)}
+  .btn.tonal{background:var(--blue-l);color:var(--blue-d)}
+  .btn.tonal:hover{background:#d2e3fc}
+  .btn.text{background:transparent;color:var(--blue)}
+  .btn.text:hover{background:var(--blue-l)}
+
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+  .stat{background:var(--surface);border:1px solid var(--outline-soft);border-radius:16px;padding:18px 22px;flex:1;min-width:150px}
+  .stat .n{font-family:var(--display);font-weight:600;font-size:1.8rem;color:var(--blue)}
+  .stat .l{color:var(--on-muted);font-size:.86rem}
+
+  /* ---------------- Ripple ---------------- */
+  .rip{position:absolute;border-radius:50%;transform:scale(0);background:currentColor;opacity:.22;pointer-events:none;animation:rip .6s ease-out}
+  @keyframes rip{to{transform:scale(2.4);opacity:0}}
+
+  /* ---------------- Venn tool ---------------- */
+  .venn-wrap{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+  .venn-stage{background:var(--surface);border:1px solid var(--outline-soft);border-radius:20px;padding:8px;box-shadow:var(--shadow-1)}
+  .venn-stage svg{width:100%;height:auto;display:block;border-radius:14px}
+  .op-list{display:flex;flex-direction:column;gap:8px}
+  .op{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--outline);background:var(--surface);
+    border-radius:14px;padding:12px 14px;cursor:pointer;font-family:var(--body);position:relative;overflow:hidden;transition:.14s;color:var(--on-surface)}
+  .op:hover{background:var(--bg)}
+  .op.active{border-color:var(--blue);background:var(--blue-l)}
+  .op .sym{font-family:var(--mono);font-weight:500;font-size:1.15rem;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--bg);flex:0 0 auto}
+  .op.active .sym{background:var(--blue);color:#fff}
+  .op .txt b{display:block;font-weight:500;font-size:.92rem}
+  .op .txt span{font-size:.78rem;color:var(--on-muted);font-family:var(--mono)}
+  .venn-result{margin-top:18px;background:var(--bg);border-radius:14px;padding:16px 18px}
+  .venn-result .lbl{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted)}
+  .venn-result .val{font-family:var(--mono);font-size:1.05rem;margin-top:6px;color:var(--blue-d)}
+  .venn-result .desc{font-size:.86rem;color:var(--on-muted);margin-top:8px}
+  .region{fill:var(--blue);opacity:0;transition:opacity .35s ease}
+  .region.on{opacity:.42}
+
+  /* ---------------- Symbols table ---------------- */
+  .symtable{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-1);border:1px solid var(--outline-soft)}
+  .symtable th{text-align:left;font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--on-muted);padding:14px 18px;border-bottom:1px solid var(--outline-soft);background:var(--bg)}
+  .symtable td{padding:14px 18px;border-bottom:1px solid var(--outline-soft);vertical-align:middle;font-size:.92rem}
+  .symtable tr:last-child td{border-bottom:none}
+  .symtable tr:hover td{background:#fbfcfe}
+  .symtable .sy{font-family:var(--mono);font-size:1.3rem;color:var(--blue);width:60px}
+  .symtable .ex{font-family:var(--mono);color:var(--on-muted);font-size:.9rem}
+  .noresult{padding:28px;text-align:center;color:var(--on-muted)}
+
+  /* ---------------- Quiz ---------------- */
+  .quiz-card{max-width:680px;margin:0 auto}
+  .qprogress{height:6px;background:var(--outline-soft);border-radius:999px;overflow:hidden;margin-bottom:22px}
+  .qprogress i{display:block;height:100%;background:var(--blue);border-radius:999px;transition:width .4s ease;width:0}
+  .qmeta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--on-muted);font-size:.86rem}
+  .qmeta .score b{color:var(--green)}
+  .qtext{font-family:var(--display);font-weight:600;font-size:1.28rem;line-height:1.35;margin-bottom:22px}
+  .qtext .k{font-size:.85em}
+  .opts{display:flex;flex-direction:column;gap:12px}
+  .opt{display:flex;align-items:center;gap:14px;border:1.5px solid var(--outline);background:var(--surface);border-radius:14px;
+    padding:16px 18px;cursor:pointer;font-family:var(--body);font-size:.98rem;text-align:left;position:relative;overflow:hidden;transition:.14s;color:var(--on-surface)}
+  .opt:hover:not(.locked){border-color:var(--blue);background:var(--blue-l)}
+  .opt .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--outline);flex:0 0 auto;display:grid;place-items:center;transition:.14s}
+  .opt .dot svg{width:14px;height:14px;color:#fff;opacity:0}
+  .opt.correct{border-color:var(--green);background:#e6f4ea}
+  .opt.correct .dot{background:var(--green);border-color:var(--green)}
+  .opt.correct .dot svg{opacity:1}
+  .opt.wrong{border-color:var(--red);background:#fce8e6}
+  .opt.wrong .dot{background:var(--red);border-color:var(--red)}
+  .opt.locked{cursor:default}
+  .feedback{margin-top:18px;border-radius:12px;padding:14px 16px;font-size:.9rem;display:none}
+  .feedback.show{display:block;animation:fade .25s}
+  .feedback.ok{background:#e6f4ea;color:#137333}
+  .feedback.no{background:#fce8e6;color:#c5221f}
+  .feedback b{font-weight:500}
+  .qfoot{display:flex;justify-content:flex-end;margin-top:24px}
+  .quiz-result{text-align:center;padding:10px}
+  .result-ring{width:150px;height:150px;margin:0 auto 20px}
+  .result-ring text{font-family:var(--display);font-weight:600;fill:var(--on-surface)}
+  .quiz-result h3{font-family:var(--display);font-weight:600;font-size:1.5rem;margin-bottom:6px}
+  .quiz-result p{color:var(--on-muted);max-width:44ch;margin:0 auto 24px}
+
+  /* ---------------- Responsive ---------------- */
+  @media(max-width:1024px){
+    .rail{transform:translateX(-100%);transition:transform .25s cubic-bezier(.2,0,0,1);box-shadow:var(--shadow-2)}
+    .rail.open{transform:translateX(0)}
+    .menu-btn{display:grid}
+    main{margin-left:0}
+    .venn-wrap{grid-template-columns:1fr}
+    .hero-inner{max-width:100%}
+    .hero .venn-deco{opacity:.14;right:-70px}
+  }
+  @media(max-width:720px){
+    .grid.c2,.grid.c3,.grid.c4{grid-template-columns:1fr}
+    .search{max-width:none}
+    .brand small{display:none}
+    .symtable .ex{display:none}
+  }
+  @media(max-width:520px){
+    .search .lbl-search{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto}
+  }
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+</style>
+</head>
+<body>
+
+<!-- ===================== APP BAR ===================== -->
+<header class="appbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2Zm0-5h18v-2H3v2Zm0-7v2h18V6H3Z"/></svg>
+  </button>
+  <div class="brand">
+    <div class="logo-dots"><span></span><span></span><span></span><span></span></div>
+    <div>
+      <h1>Conjuntos</h1>
+      <small>Teoría de conjuntos · Guía para clase</small>
+    </div>
+  </div>
+  <div class="appbar-spacer"></div>
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.51 4.51 0 0 1 9.5 14Z"/></svg>
+    <input id="globalSearch" type="search" placeholder="Buscar símbolos, conceptos…" aria-label="Buscar" autocomplete="off">
+  </label>
+</header>
+
+<!-- ===================== NAV RAIL ===================== -->
+<div class="scrim" id="scrim"></div>
+<nav class="rail" id="rail" aria-label="Secciones">
+  <button class="navitem active" data-view="inicio">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Inicio
+  </button>
+  <div class="grouplabel">Aprender</div>
+  <button class="navitem" data-view="fundamentos">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3Zm-6 8.61v3.5l6 3.27 6-3.27v-3.5l-6 3.27-6-3.27Z"/></svg>Fundamentos
+  </button>
+  <button class="navitem" data-view="relaciones">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7h-4v2h4a3 3 0 0 1 0 6h-4v2h4a5 5 0 0 0 0-10Zm-6 8H7a3 3 0 0 1 0-6h4V7H7a5 5 0 0 0 0 10h4v-2Zm-3-4h8v2H8z"/></svg>Relaciones
+  </button>
+  <button class="navitem" data-view="operaciones">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6a6 6 0 0 0-5.19 3A6 6 0 1 0 12 15a6 6 0 1 0 6-9Zm-6 6a6 6 0 0 1 .81-3 6 6 0 0 1 0 6 6 6 0 0 1-.81-3Z"/></svg>Operaciones
+  </button>
+  <button class="navitem" data-view="propiedades">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>Propiedades
+  </button>
+  <div class="grouplabel">Referencia</div>
+  <button class="navitem" data-view="simbolos">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4V6Zm0 5h16v2H4v-2Zm0 5h10v2H4v-2Z"/></svg>Símbolos<span class="count" id="symCount">19</span>
+  </button>
+  <button class="navitem" data-view="quiz">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2Zm1-16A10 10 0 1 0 22 12 10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4Z"/></svg>Evaluación<span class="count">10</span>
+  </button>
+  <div class="rail-foot">
+    <b>Sugerencia para clase</b><br>
+    Proyecta el diagrama de Venn y pide a los alumnos predecir la región antes de revelarla.
+  </div>
+</nav>
+
+<!-- ===================== MAIN ===================== -->
+<main id="main">
+
+  <!-- ---------- INICIO ---------- -->
+  <section class="view active" id="inicio">
+    <div class="hero">
+      <svg class="venn-deco" viewBox="0 0 340 280" aria-hidden="true">
+        <circle cx="130" cy="140" r="100" fill="#4285F4" opacity=".28"/>
+        <circle cx="210" cy="140" r="100" fill="#34A853" opacity=".28"/>
+        <circle cx="130" cy="140" r="100" fill="none" stroke="#4285F4" stroke-width="2"/>
+        <circle cx="210" cy="140" r="100" fill="none" stroke="#34A853" stroke-width="2"/>
+      </svg>
+      <div class="hero-inner">
+        <div class="eyebrow">Plataforma de enseñanza</div>
+        <h2>Teoría de <em>conjuntos</em>, explicada para entenderla de verdad.</h2>
+        <p>Definiciones claras, ejemplos resueltos, un diagrama de Venn interactivo y una evaluación con corrección inmediata. Todo en un solo lugar para tu clase.</p>
+        <div class="btnrow">
+          <button class="btn filled" data-go="fundamentos">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Empezar a aprender
+          </button>
+          <button class="btn tonal" data-go="operaciones">Probar el Venn interactivo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="n">4</div><div class="l">módulos de teoría</div></div>
+      <div class="stat"><div class="n">6</div><div class="l">operaciones con Venn</div></div>
+      <div class="stat"><div class="n">19</div><div class="l">símbolos de referencia</div></div>
+      <div class="stat"><div class="n">10</div><div class="l">preguntas de evaluación</div></div>
+    </div>
+
+    <h3 class="sec">Recorrido del curso</h3>
+    <p class="sub">Cada módulo construye sobre el anterior. Recomendado seguir el orden.</p>
+    <div class="grid c4">
+      <div class="card concept" role="button" tabindex="0" data-go="fundamentos">
+        <div class="ico tint-blue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9z"/></svg></div>
+        <h4>Fundamentos</h4><p>Qué es un conjunto, cómo se escribe, pertenencia y tipos de conjuntos.</p>
+      </div>
+      <div class="card concept" role="button" tabindex="0" data-go="relaciones">
+        <div class="ico tint-red"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7h-4v2h4a3 3 0 0 1 0 6h-4v2h4a5 5 0 0 0 0-10Zm-9 5h8v2H8z"/></svg></div>
+        <h4>Relaciones</h4><p>Subconjuntos, igualdad, conjunto potencia y cómo comparar conjuntos.</p>
+      </div>
+      <div class="card concept" role="button" tabindex="0" data-go="operaciones">
+        <div class="ico tint-yellow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6a6 6 0 0 0-6 6 6 6 0 1 0 6-6Z"/></svg></div>
+        <h4>Operaciones</h4><p>Unión, intersección, diferencia y complemento con el Venn interactivo.</p>
+      </div>
+      <div class="card concept" role="button" tabindex="0" data-go="propiedades">
+        <div class="ico tint-green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>
+        <h4>Propiedades</h4><p>Leyes conmutativa, distributiva y las leyes de De Morgan.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- FUNDAMENTOS ---------- -->
+  <section class="view" id="fundamentos">
+    <div class="eyebrow">Módulo 1</div>
+    <h2 class="title">Fundamentos</h2>
+    <p class="lead">Un conjunto es la idea más básica de toda la matemática moderna: una colección de cosas. A partir de aquí se construye todo lo demás.</p>
+
+    <h3 class="sec">¿Qué es un conjunto?</h3>
+    <p class="para">Un <b>conjunto</b> es una colección <b>bien definida</b> de objetos, llamados <b>elementos</b>. "Bien definida" significa que, dado cualquier objeto, se puede decidir sin ambigüedad si pertenece o no al conjunto.</p>
+    <p class="para">Los conjuntos se nombran con letras mayúsculas (<code>A</code>, <code>B</code>, <code>C</code>) y sus elementos se escriben entre llaves.</p>
+    <div class="example">
+      <div class="lbl">Ejemplo</div>
+      <div class="math">A = {lunes, martes, miércoles, jueves, viernes}<br>V = {a, e, i, o, u}</div>
+    </div>
+    <div class="example tip">
+      <div class="lbl">Idea clave</div>
+      <div class="math">En un conjunto no importa el orden ni las repeticiones.<br>{1, 2, 3} = {3, 1, 2} = {1, 1, 2, 3}</div>
+    </div>
+
+    <h3 class="sec">Dos formas de escribir un conjunto</h3>
+    <div class="grid c2">
+      <div class="card">
+        <h4 style="font-family:var(--display);margin-bottom:6px">Por extensión</h4>
+        <p class="para" style="margin-top:0">Se listan todos los elementos, uno por uno.</p>
+        <div class="example"><div class="math">A = {2, 4, 6, 8, 10}</div></div>
+      </div>
+      <div class="card">
+        <h4 style="font-family:var(--display);margin-bottom:6px">Por comprensión</h4>
+        <p class="para" style="margin-top:0">Se describe la propiedad que cumplen los elementos.</p>
+        <div class="example"><div class="math">A = { x | x es par y 0 &lt; x ≤ 10 }</div></div>
+      </div>
+    </div>
+    <p class="para">La barra <code>|</code> se lee <b>"tal que"</b>. Así, la comprensión anterior se lee: "el conjunto de las <em>x</em> tal que <em>x</em> es par y está entre 0 y 10".</p>
+
+    <h3 class="sec">Pertenencia</h3>
+    <p class="para">La relación entre un elemento y un conjunto se indica con el símbolo <code>∈</code> (pertenece) o <code>∉</code> (no pertenece).</p>
+    <div class="example">
+      <div class="lbl">Con A = {2, 4, 6, 8}</div>
+      <div class="math">4 ∈ A   →  "4 pertenece a A"<br>5 ∉ A   →  "5 no pertenece a A"</div>
+    </div>
+
+    <h3 class="sec">Tipos de conjuntos</h3>
+    <div class="grid c2">
+      <div class="card concept"><div class="ico tint-blue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Z"/></svg></div><h4>Vacío</h4><p>No tiene ningún elemento. Se escribe <code>∅</code> o <code>{ }</code>.</p></div>
+      <div class="card concept"><div class="ico tint-red"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg></div><h4>Unitario</h4><p>Tiene exactamente un elemento. Ej: <code>{0}</code>.</p></div>
+      <div class="card concept"><div class="ico tint-yellow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg></div><h4>Finito</h4><p>Se pueden contar sus elementos. Ej: días de la semana.</p></div>
+      <div class="card concept"><div class="ico tint-green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 12a4 4 0 0 1-8 0 4 4 0 1 0-4 4h12a4 4 0 0 0 0-8 4 4 0 0 1 0 4Z"/></svg></div><h4>Infinito</h4><p>Sus elementos no terminan. Ej: los números naturales ℕ.</p></div>
+    </div>
+    <div class="example warn" style="margin-top:16px">
+      <div class="lbl">Conjunto universal</div>
+      <div class="math">U = todos los elementos posibles en un contexto dado.<br>Es el "marco" dentro del que trabajamos y donde vive el complemento.</div>
+    </div>
+  </section>
+
+  <!-- ---------- RELACIONES ---------- -->
+  <section class="view" id="relaciones">
+    <div class="eyebrow">Módulo 2</div>
+    <h2 class="title">Relaciones entre conjuntos</h2>
+    <p class="lead">Antes de operar con conjuntos hay que saber cómo se comparan: cuándo uno está dentro de otro y cuándo son iguales.</p>
+
+    <h3 class="sec">Subconjunto</h3>
+    <p class="para"><code>A ⊆ B</code> significa que <b>todo</b> elemento de A también está en B. Se dice que "A está contenido en B" o "A es subconjunto de B".</p>
+    <div class="example">
+      <div class="lbl">Ejemplo</div>
+      <div class="math">A = {1, 2}   B = {1, 2, 3, 4}<br>A ⊆ B   ✓  (1 y 2 están en B)</div>
+    </div>
+    <p class="para">Si además B tiene elementos que A no tiene, A es <b>subconjunto propio</b>: <code>A ⊂ B</code>.</p>
+    <div class="example tip">
+      <div class="lbl">Dos reglas siempre ciertas</div>
+      <div class="math">∅ ⊆ A   (el vacío es subconjunto de todo)<br>A ⊆ A   (todo conjunto es subconjunto de sí mismo)</div>
+    </div>
+
+    <h3 class="sec">Igualdad</h3>
+    <p class="para">Dos conjuntos son <b>iguales</b> si tienen exactamente los mismos elementos. Formalmente:</p>
+    <div class="example"><div class="math">A = B   ⟺   A ⊆ B  y  B ⊆ A</div></div>
+
+    <h3 class="sec">Cardinalidad</h3>
+    <p class="para">La <b>cardinalidad</b> <code>|A|</code> es la cantidad de elementos de A.</p>
+    <div class="example"><div class="math">A = {a, e, i, o, u}   →   |A| = 5<br>|∅| = 0</div></div>
+
+    <h3 class="sec">Conjunto potencia</h3>
+    <p class="para">El <b>conjunto potencia</b> <code>P(A)</code> es el conjunto de todos los subconjuntos de A. Si A tiene <em>n</em> elementos, entonces <code>P(A)</code> tiene <code>2ⁿ</code>.</p>
+    <div class="example">
+      <div class="lbl">Con A = {1, 2}</div>
+      <div class="math">P(A) = { ∅, {1}, {2}, {1,2} }<br>|A| = 2   →   |P(A)| = 2² = 4</div>
+    </div>
+  </section>
+
+  <!-- ---------- OPERACIONES (VENN) ---------- -->
+  <section class="view" id="operaciones">
+    <div class="eyebrow">Módulo 3</div>
+    <h2 class="title">Operaciones entre conjuntos</h2>
+    <p class="lead">Elige una operación y observa qué región del diagrama de Venn representa. Esta es la mejor forma de fijar la intuición.</p>
+
+    <div class="venn-wrap" style="margin-top:24px">
+      <div class="venn-stage">
+        <svg viewBox="0 0 460 340" id="vennSvg" role="img" aria-label="Diagrama de Venn interactivo">
+          <defs>
+            <clipPath id="clipA"><circle cx="180" cy="180" r="110"/></clipPath>
+            <clipPath id="clipB"><circle cx="280" cy="180" r="110"/></clipPath>
+            <mask id="maskNotB"><rect width="460" height="340" fill="#fff"/><circle cx="280" cy="180" r="110" fill="#000"/></mask>
+            <mask id="maskNotA"><rect width="460" height="340" fill="#fff"/><circle cx="180" cy="180" r="110" fill="#000"/></mask>
+            <mask id="maskNotAB"><rect width="460" height="340" fill="#fff"/><circle cx="180" cy="180" r="110" fill="#000"/><circle cx="280" cy="180" r="110" fill="#000"/></mask>
+          </defs>
+          <rect x="14" y="14" width="432" height="312" rx="14" fill="#f1f3f4" stroke="#dadce0"/>
+          <!-- regiones (se iluminan) -->
+          <rect class="region" id="rOut" x="14" y="14" width="432" height="312" rx="14" mask="url(#maskNotAB)"/>
+          <circle class="region" id="rOnlyA" cx="180" cy="180" r="110" mask="url(#maskNotB)"/>
+          <circle class="region" id="rOnlyB" cx="280" cy="180" r="110" mask="url(#maskNotA)"/>
+          <g clip-path="url(#clipB)"><circle class="region" id="rInter" cx="180" cy="180" r="110"/></g>
+          <!-- contornos -->
+          <circle cx="180" cy="180" r="110" fill="none" stroke="#4285F4" stroke-width="2.5"/>
+          <circle cx="280" cy="180" r="110" fill="none" stroke="#34A853" stroke-width="2.5"/>
+          <text x="118" y="120" font-family="Poppins" font-weight="600" font-size="26" fill="#1765cc">A</text>
+          <text x="330" y="120" font-family="Poppins" font-weight="600" font-size="26" fill="#137333">B</text>
+          <text x="428" y="38" font-family="Roboto Mono" font-size="16" fill="#5f6368" text-anchor="end">U</text>
+        </svg>
+      </div>
+
+      <div>
+        <div class="op-list" id="opList">
+          <button class="op active" data-op="union"><span class="sym">∪</span><span class="txt"><b>Unión</b><span>A ∪ B</span></span></button>
+          <button class="op" data-op="inter"><span class="sym">∩</span><span class="txt"><b>Intersección</b><span>A ∩ B</span></span></button>
+          <button class="op" data-op="diffAB"><span class="sym">−</span><span class="txt"><b>Diferencia A − B</b><span>A \ B</span></span></button>
+          <button class="op" data-op="diffBA"><span class="sym">−</span><span class="txt"><b>Diferencia B − A</b><span>B \ A</span></span></button>
+          <button class="op" data-op="compA"><span class="sym">′</span><span class="txt"><b>Complemento de A</b><span>Aᶜ</span></span></button>
+          <button class="op" data-op="sym"><span class="sym">△</span><span class="txt"><b>Diferencia simétrica</b><span>A △ B</span></span></button>
+        </div>
+        <div class="venn-result">
+          <div class="lbl">Se lee</div>
+          <div class="val" id="vennVal">Elementos que están en A o en B (o en ambos).</div>
+          <div class="desc" id="vennDesc">La unión reúne todo lo que pertenece al menos a uno de los dos conjuntos.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sec">Ejemplo numérico</h3>
+    <div class="example">
+      <div class="lbl">Con A = {1, 2, 3, 4} y B = {3, 4, 5, 6}</div>
+      <div class="math">
+        A ∪ B = {1, 2, 3, 4, 5, 6}<br>
+        A ∩ B = {3, 4}<br>
+        A − B = {1, 2}<br>
+        B − A = {5, 6}<br>
+        A △ B = {1, 2, 5, 6}
+      </div>
+    </div>
+
+    <h3 class="sec">Principio de inclusión–exclusión</h3>
+    <p class="para">Para contar los elementos de una unión sin repetir los comunes:</p>
+    <div class="example tip"><div class="math">|A ∪ B| = |A| + |B| − |A ∩ B|</div></div>
+    <p class="para">Con el ejemplo: |A ∪ B| = 4 + 4 − 2 = <b>6</b>. ✓</p>
+  </section>
+
+  <!-- ---------- PROPIEDADES ---------- -->
+  <section class="view" id="propiedades">
+    <div class="eyebrow">Módulo 4</div>
+    <h2 class="title">Propiedades y leyes</h2>
+    <p class="lead">Estas identidades permiten simplificar expresiones y demostrar resultados. Funcionan siempre, sin importar qué conjuntos uses.</p>
+
+    <div class="grid c2" style="margin-top:24px">
+      <div class="card"><h4 style="font-family:var(--display);margin-bottom:10px">Conmutativa</h4><div class="example" style="margin:0"><div class="math">A ∪ B = B ∪ A<br>A ∩ B = B ∩ A</div></div></div>
+      <div class="card"><h4 style="font-family:var(--display);margin-bottom:10px">Asociativa</h4><div class="example" style="margin:0"><div class="math">(A ∪ B) ∪ C = A ∪ (B ∪ C)<br>(A ∩ B) ∩ C = A ∩ (B ∩ C)</div></div></div>
+      <div class="card"><h4 style="font-family:var(--display);margin-bottom:10px">Distributiva</h4><div class="example" style="margin:0"><div class="math">A ∪ (B ∩ C) = (A∪B) ∩ (A∪C)<br>A ∩ (B ∪ C) = (A∩B) ∪ (A∩C)</div></div></div>
+      <div class="card"><h4 style="font-family:var(--display);margin-bottom:10px">Idempotencia e identidad</h4><div class="example" style="margin:0"><div class="math">A ∪ A = A     A ∩ A = A<br>A ∪ ∅ = A     A ∩ U = A</div></div></div>
+    </div>
+
+    <h3 class="sec">Leyes de De Morgan</h3>
+    <p class="para">Las más útiles y las que más se olvidan. Relacionan el complemento con la unión y la intersección: <b>el complemento intercambia ∪ por ∩</b>.</p>
+    <div class="grid c2">
+      <div class="card" style="border-left:4px solid var(--blue)">
+        <div class="example" style="margin:0;border-left:none;background:var(--blue-l)"><div class="math" style="color:var(--blue-d)">(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ</div></div>
+        <p class="para" style="font-size:.9rem">"No estar en A ni en B" = "no estar en A y no estar en B".</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--green)">
+        <div class="example tip" style="margin:0;border-left:none"><div class="math" style="color:#137333">(A ∩ B)ᶜ = Aᶜ ∪ Bᶜ</div></div>
+        <p class="para" style="font-size:.9rem">"No estar en ambos" = "faltar en A o faltar en B".</p>
+      </div>
+    </div>
+    <div class="example warn" style="margin-top:16px">
+      <div class="lbl">Truco para recordar</div>
+      <div class="math">Al "meter" el complemento, cada símbolo se voltea:<br>∪ ⇄ ∩   y cada conjunto queda complementado.</div>
+    </div>
+  </section>
+
+  <!-- ---------- SÍMBOLOS ---------- -->
+  <section class="view" id="simbolos">
+    <div class="eyebrow">Referencia rápida</div>
+    <h2 class="title">Símbolos</h2>
+    <p class="lead">Todos los símbolos del curso en un solo lugar. Usa el buscador de arriba para filtrar al instante.</p>
+    <div style="margin-top:24px;overflow-x:auto">
+      <table class="symtable" id="symTable">
+        <thead><tr><th>Símbolo</th><th>Nombre</th><th>Significado</th><th class="ex">Ejemplo</th></tr></thead>
+        <tbody id="symBody"></tbody>
+      </table>
+      <div class="noresult" id="symEmpty" style="display:none">No hay símbolos que coincidan con la búsqueda.</div>
+    </div>
+  </section>
+
+  <!-- ---------- QUIZ ---------- -->
+  <section class="view" id="quiz">
+    <div class="eyebrow">Evaluación</div>
+    <h2 class="title">Pon a prueba lo aprendido</h2>
+    <p class="lead">10 preguntas con corrección inmediata y explicación. Ideal como cierre de clase o repaso.</p>
+
+    <div class="card quiz-card" id="quizCard" style="margin-top:28px">
+      <div id="quizPlay">
+        <div class="qprogress"><i id="qbar"></i></div>
+        <div class="qmeta">
+          <span id="qnum">Pregunta 1 de 10</span>
+          <span class="score">Aciertos: <b id="qscore">0</b></span>
+        </div>
+        <div class="qtext" id="qtext"></div>
+        <div class="opts" id="qopts"></div>
+        <div class="feedback" id="qfeedback"></div>
+        <div class="qfoot">
+          <button class="btn filled" id="qnext" style="display:none">Siguiente
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="quizDone" style="display:none">
+        <div class="quiz-result">
+          <svg class="result-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#e8eaed" stroke-width="12"/>
+            <circle id="ringFill" cx="60" cy="60" r="52" fill="none" stroke="#34a853" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1s ease"/>
+            <text id="ringText" x="60" y="68" text-anchor="middle" font-size="30">0</text>
+          </svg>
+          <h3 id="resTitle">¡Listo!</h3>
+          <p id="resMsg"></p>
+          <button class="btn tonal" id="qrestart">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z"/></svg>
+            Intentar de nuevo
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s,c){return (c||document).querySelector(s);};
+  var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+
+  /* ---------- Ripple ---------- */
+  function ripple(e){
+    var t=e.currentTarget, r=t.getBoundingClientRect();
+    var d=Math.max(r.width,r.height);
+    var s=document.createElement('span'); s.className='rip';
+    s.style.width=s.style.height=d+'px';
+    s.style.left=(e.clientX-r.left-d/2)+'px';
+    s.style.top=(e.clientY-r.top-d/2)+'px';
+    t.appendChild(s); setTimeout(function(){s.remove();},600);
+  }
+  $$('.navitem,.btn,.icon-btn,.op,.opt').forEach(function(el){el.addEventListener('click',ripple);});
+
+  /* ---------- Navegación ---------- */
+  var rail=$('#rail'), scrim=$('#scrim');
+  function closeRail(){rail.classList.remove('open');scrim.classList.remove('show');}
+  function openRail(){rail.classList.add('open');scrim.classList.add('show');}
+  $('#menuBtn').addEventListener('click',openRail);
+  scrim.addEventListener('click',closeRail);
+
+  function show(id){
+    $$('.view').forEach(function(v){v.classList.toggle('active',v.id===id);});
+    $$('.navitem').forEach(function(n){n.classList.toggle('active',n.dataset.view===id);});
+    closeRail();
+    document.getElementById('main').scrollIntoView({block:'start'});
+    window.scrollTo(0,0);
+  }
+  $$('.navitem').forEach(function(n){n.addEventListener('click',function(){show(n.dataset.view);});});
+  // botones y cards con data-go
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-go]'); if(g){show(g.dataset.go);}
+  });
+  $$('[data-go]').forEach(function(el){
+    if(el.getAttribute('tabindex')!==null){
+      el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show(el.dataset.go);}});
+    }
+  });
+
+  /* ---------- Diagrama de Venn ---------- */
+  var regions={out:$('#rOut'),onlyA:$('#rOnlyA'),onlyB:$('#rOnlyB'),inter:$('#rInter')};
+  var opInfo={
+    union:{on:['onlyA','onlyB','inter'],val:'Elementos que están en A o en B (o en ambos).',desc:'La unión reúne todo lo que pertenece al menos a uno de los dos conjuntos.'},
+    inter:{on:['inter'],val:'Elementos que están en A y también en B.',desc:'La intersección conserva únicamente lo que ambos conjuntos comparten.'},
+    diffAB:{on:['onlyA'],val:'Elementos que están en A pero no en B.',desc:'La diferencia A − B quita de A todo lo que también aparece en B.'},
+    diffBA:{on:['onlyB'],val:'Elementos que están en B pero no en A.',desc:'La diferencia B − A quita de B todo lo que también aparece en A.'},
+    compA:{on:['onlyB','out'],val:'Todo lo del universo que NO está en A.',desc:'El complemento de A es todo lo que queda fuera de A dentro del universo U.'},
+    sym:{on:['onlyA','onlyB'],val:'Elementos en A o en B, pero no en ambos.',desc:'La diferencia simétrica excluye exactamente la parte compartida.'}
+  };
+  function applyOp(op){
+    var info=opInfo[op];
+    Object.keys(regions).forEach(function(k){regions[k].classList.toggle('on',info.on.indexOf(k)>-1);});
+    $('#vennVal').textContent=info.val;
+    $('#vennDesc').textContent=info.desc;
+  }
+  $$('#opList .op').forEach(function(b){
+    b.addEventListener('click',function(){
+      $$('#opList .op').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active'); applyOp(b.dataset.op);
+    });
+  });
+  applyOp('union');
+
+  /* ---------- Símbolos ---------- */
+  var symbols=[
+    ['∈','Pertenencia','El elemento pertenece al conjunto.','3 ∈ {1,2,3}'],
+    ['∉','No pertenencia','El elemento no pertenece al conjunto.','5 ∉ {1,2,3}'],
+    ['⊆','Subconjunto','Todo elemento del primero está en el segundo.','{1,2} ⊆ {1,2,3}'],
+    ['⊂','Subconjunto propio','Subconjunto, pero no igual.','{1} ⊂ {1,2}'],
+    ['⊄','No subconjunto','No es subconjunto del otro.','{5} ⊄ {1,2}'],
+    ['⊇','Superconjunto','Contiene al otro conjunto.','{1,2,3} ⊇ {1,2}'],
+    ['∅','Conjunto vacío','No tiene ningún elemento.','A ∩ Aᶜ = ∅'],
+    ['U','Conjunto universal','Todos los elementos del contexto.','A ⊆ U'],
+    ['∪','Unión','Elementos en A o en B.','A ∪ B'],
+    ['∩','Intersección','Elementos en A y en B.','A ∩ B'],
+    ['−','Diferencia','Elementos de A que no están en B.','A − B'],
+    ['ᶜ','Complemento','Lo que no está en el conjunto.','Aᶜ'],
+    ['△','Diferencia simétrica','En A o B, pero no en ambos.','A △ B'],
+    ['×','Producto cartesiano','Pares ordenados (a, b).','A × B'],
+    ['|A|','Cardinalidad','Cantidad de elementos.','|{a,e,i}| = 3'],
+    ['P(A)','Conjunto potencia','Todos los subconjuntos de A.','|P(A)| = 2ⁿ'],
+    ['∀','Cuantificador universal','"Para todo".','∀x ∈ A'],
+    ['∃','Cuantificador existencial','"Existe al menos uno".','∃x ∈ A'],
+    ['|','Tal que','Separa la variable de su condición.','{x | x > 0}']
+  ];
+  var symBody=$('#symBody');
+  function renderSyms(f){
+    f=(f||'').toLowerCase().trim();
+    symBody.innerHTML='';
+    var rows=symbols.filter(function(s){
+      if(!f) return true;
+      return s.join(' ').toLowerCase().indexOf(f)>-1;
+    });
+    rows.forEach(function(s){
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td class="sy">'+s[0]+'</td><td><b style="font-weight:500">'+s[1]+'</b></td><td style="color:var(--on-muted)">'+s[2]+'</td><td class="ex">'+s[3]+'</td>';
+      symBody.appendChild(tr);
+    });
+    $('#symEmpty').style.display=rows.length?'none':'block';
+    $('#symTable').style.display=rows.length?'':'none';
+  }
+  renderSyms();
+  $('#symCount').textContent=symbols.length;
+
+  /* búsqueda global -> lleva a símbolos y filtra */
+  $('#globalSearch').addEventListener('input',function(){
+    if(this.value.trim()!==''){ if(!$('#simbolos').classList.contains('active')) show('simbolos'); }
+    renderSyms(this.value);
+  });
+
+  /* ---------- Quiz ---------- */
+  var questions=[
+    {q:'¿Cuál es la notación por comprensión del conjunto {2, 4, 6, 8}?',
+     o:['{ x | x es par y 0 < x ≤ 8 }','{ x | x es impar }','{ 2, 4, 6, 8, ... }','{ x | x < 8 }'],c:0,
+     e:'Se describe la propiedad: pares mayores que 0 y hasta 8.'},
+    {q:'Si A = {1, 2, 3}, ¿cuántos subconjuntos tiene en total?',
+     o:['3','6','8','9'],c:2,
+     e:'El conjunto potencia tiene 2ⁿ elementos: 2³ = 8.'},
+    {q:'¿Qué representa A ∩ B?',
+     o:['Los elementos de A o de B','Los elementos comunes a A y B','Los elementos solo de A','Todos los elementos'],c:1,
+     e:'La intersección son los elementos que están en ambos conjuntos a la vez.'},
+    {q:'¿Cómo se denota el conjunto vacío?',
+     o:['U','{0}','∅','∞'],c:2,
+     e:'El vacío se escribe ∅ o { }. Ojo: {0} sí tiene un elemento.'},
+    {q:'Según las leyes de De Morgan, (A ∪ B)ᶜ es igual a…',
+     o:['Aᶜ ∪ Bᶜ','Aᶜ ∩ Bᶜ','A ∩ B','Aᶜ − Bᶜ'],c:1,
+     e:'El complemento voltea la operación: la unión se convierte en intersección de complementos.'},
+    {q:'Con A = {1,2,3} y B = {3,4,5}, ¿cuánto vale A ∪ B?',
+     o:['{3}','{1,2,3,4,5}','{1,2,4,5}','{1,2,3}'],c:1,
+     e:'La unión reúne todo, sin repetir el 3: {1,2,3,4,5}.'},
+    {q:'La expresión 5 ∉ A significa que…',
+     o:['5 pertenece a A','5 es subconjunto de A','5 no pertenece a A','A tiene 5 elementos'],c:2,
+     e:'El símbolo ∉ indica no pertenencia.'},
+    {q:'La fórmula |A ∪ B| = |A| + |B| − |A ∩ B| se conoce como…',
+     o:['Ley de De Morgan','Principio de inclusión–exclusión','Ley distributiva','Producto cartesiano'],c:1,
+     e:'Se restan los comunes para no contarlos dos veces.'},
+    {q:'¿Qué elementos tiene la diferencia simétrica A △ B?',
+     o:['Los que están en ambos','Los que están en A o B pero no en ambos','Solo los de A','Todos los del universo'],c:1,
+     e:'A △ B toma lo exclusivo de cada uno y descarta lo compartido.'},
+    {q:'Si A ⊆ B y también B ⊆ A, entonces necesariamente…',
+     o:['A y B son disjuntos','A = B','A ⊂ B','B es vacío'],c:1,
+     e:'La doble inclusión es exactamente la definición de igualdad de conjuntos.'}
+  ];
+  var qi=0, score=0, locked=false;
+  var qtext=$('#qtext'), qopts=$('#qopts'), qfb=$('#qfeedback'), qnext=$('#qnext');
+
+  function loadQ(){
+    locked=false;
+    var item=questions[qi];
+    $('#qnum').textContent='Pregunta '+(qi+1)+' de '+questions.length;
+    $('#qbar').style.width=((qi)/questions.length*100)+'%';
+    qtext.textContent=item.q;
+    qfb.className='feedback'; qfb.textContent='';
+    qnext.style.display='none';
+    qopts.innerHTML='';
+    item.o.forEach(function(txt,idx){
+      var b=document.createElement('button');
+      b.className='opt'; b.type='button';
+      b.innerHTML='<span class="dot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span><span>'+txt+'</span>';
+      b.addEventListener('click',function(e){ripple(e);answer(idx,b);});
+      qopts.appendChild(b);
+    });
+  }
+  function answer(idx,btn){
+    if(locked) return; locked=true;
+    var item=questions[qi];
+    var all=$$('.opt',qopts);
+    all.forEach(function(o){o.classList.add('locked');});
+    if(idx===item.c){
+      btn.classList.add('correct'); score++;
+      $('#qscore').textContent=score;
+      qfb.className='feedback ok show';
+      qfb.innerHTML='<b>¡Correcto!</b> '+item.e;
+    }else{
+      btn.classList.add('wrong');
+      all[item.c].classList.add('correct');
+      qfb.className='feedback no show';
+      qfb.innerHTML='<b>No exactamente.</b> '+item.e;
+    }
+    qnext.style.display='inline-flex';
+    qnext.textContent=(qi===questions.length-1)?'Ver resultado':'Siguiente';
+  }
+  qnext.addEventListener('click',function(){
+    if(qi<questions.length-1){qi++;loadQ();}
+    else{finish();}
+  });
+  function finish(){
+    $('#qbar').style.width='100%';
+    $('#quizPlay').style.display='none';
+    $('#quizDone').style.display='block';
+    var pct=Math.round(score/questions.length*100);
+    var circ=326.7;
+    $('#ringFill').setAttribute('stroke', pct>=80?'#34a853':pct>=50?'#fbbc04':'#ea4335');
+    setTimeout(function(){$('#ringFill').style.strokeDashoffset=circ*(1-score/questions.length);},80);
+    $('#ringText').textContent=score+'/'+questions.length;
+    var t,m;
+    if(pct>=80){t='¡Excelente dominio!';m='Manejas la teoría de conjuntos con soltura. Listo para temas más avanzados.';}
+    else if(pct>=50){t='Vas por buen camino';m='Buena base. Repasa los módulos de las preguntas que fallaste y vuelve a intentarlo.';}
+    else{t='A repasar';m='Vale la pena releer Fundamentos y Operaciones antes de reintentar. ¡Se aprende practicando!';}
+    $('#resTitle').textContent=t; $('#resMsg').textContent=m;
+  }
+  $('#qrestart').addEventListener('click',function(e){
+    ripple(e); qi=0; score=0; $('#qscore').textContent='0';
+    $('#quizDone').style.display='none'; $('#quizPlay').style.display='block';
+    loadQ();
+  });
+  loadQ();
+})();
+</script>
+</body>
+</html>
